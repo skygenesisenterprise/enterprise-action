@@ -1,0 +1,358 @@
+# Enterprise CI Configuration
+# Sky Genesis Enterprise - v1.0.0
+# 
+# This file controls the behavior of the Enterprise CI Orchestrator.
+# All settings are optional - reasonable defaults are provided.
+
+# =============================================================================
+# GLOBAL SETTINGS
+# =============================================================================
+
+# Operation mode: 'strict' (enforce all policies) or 'relaxed' (warnings only)
+mode: strict
+
+# Primary programming language (auto-detect if 'auto')
+language: auto
+
+# Maximum execution time in minutes
+timeout_minutes: 30
+
+# =============================================================================
+# SECURITY CONFIGURATION
+# =============================================================================
+
+security:
+  # Enable dependency vulnerability scanning
+  enabled: true
+  
+  # Enable secret detection scanning
+  secret_scan: true
+  
+  # Fail the pipeline on critical security issues
+  fail_on_critical: true
+  
+  # Security scanning tools configuration
+  tools:
+    # Go vulnerability scanning
+    go:
+      govulncheck: true
+      go_list_fallback: true
+    
+    # JavaScript/TypeScript scanning
+    javascript:
+      npm_audit: true
+      yarn_audit: true
+    
+    # Python scanning
+    python:
+      safety: true
+      pip_audit: true
+    
+    # Java scanning
+    java:
+      owasp_dependency_check: false  # Requires installation
+      maven_dependency_plugin: true
+      gradle_dependencies: true
+  
+  # Secret detection patterns (extend defaults)
+  secret_patterns:
+    - "password\\s*=\\s*['\"][^'\"]+['\"]"
+    - "api[_-]?key\\s*=\\s*['\"][^'\"]{20,}['\"]"
+    - "secret[_-]?key\\s*=\\s*['\"][^'\"]{20,}['\"]"
+    - "token\\s*=\\s*['\"][^'\"]{20,}['\"]"
+    - "aws[_-]?access[_-]?key[_-]?id\\s*=\\s*['\"][A-Z0-9]{20}['\"]"
+    - "ghp_[a-zA-Z0-9]{36}"
+    - "xoxb-[0-9]{10,}-[0-9]{10,}-[a-zA-Z0-9]{24}"
+
+# =============================================================================
+# GOVERNANCE CONFIGURATION
+# =============================================================================
+
+governance:
+  # Enable governance checks
+  enabled: true
+  
+  # Branch naming policies
+  branch_policies:
+    # Allowed branch patterns (regex)
+    allowed_patterns:
+      - "main"
+      - "master"
+      - "develop"
+      - "feature/.*"
+      - "hotfix/.*"
+      - "release/.*"
+      - "bugfix/.*"
+    
+    # Skip validation for these branches
+    exempt_branches:
+      - "main"
+      - "master"
+      - "develop"
+  
+  # Commit message policies
+  commit_policies:
+    # Allowed commit patterns (regex)
+    allowed_patterns:
+      - "^(feat|fix|docs|style|refactor|test|chore)(\\(.+\\))?: .+"
+      - "^Merge .+"
+      - "^Revert .+"
+    
+    # Maximum number of commits to validate (for performance)
+    max_commits: 20
+  
+  # Versioning policies
+  version_policies:
+    # Require semantic versioning
+    require_semver: true
+    
+    # Version files to check (auto-detected if empty)
+    version_files: []
+    
+    # Allow pre-release versions (e.g., 1.0.0-alpha)
+    allow_prerelease: true
+  
+  # File policies
+  file_policies:
+    # Prohibited file patterns
+    prohibited_patterns:
+      - ".*\\.tmp$"
+      - ".*\\.log$"
+      - ".*~$"
+      - "^Thumbs\\.db$"
+      - "^\\.DS_Store$"
+    
+    # Maximum file size in MB
+    max_file_size_mb: 10
+    
+    # Required files based on language
+    required_files:
+      go: ["go.mod", "main.go"]
+      javascript: ["package.json"]
+      typescript: ["package.json", "tsconfig.json"]
+      python: ["requirements.txt", "pyproject.toml"]
+      java: ["pom.xml", "build.gradle"]
+      csharp: ["*.csproj", "*.sln"]
+      ruby: ["Gemfile"]
+  
+  # Repository policies
+  repository_policies:
+    # Require these files
+    required_files:
+      - "LICENSE"
+      - "README.md"
+      - ".gitignore"
+    
+    # Recommended files (warnings if missing)
+    recommended_files:
+      - "SECURITY.md"
+      - "CONTRIBUTING.md"
+      - "CHANGELOG.md"
+      - ".github/workflows/"
+
+# =============================================================================
+# COMPLIANCE CONFIGURATION
+# =============================================================================
+
+compliance:
+  # Generate compliance reports
+  reports: true
+  
+  # Export reports as GitHub artifacts
+  export_artifacts: true
+  
+  # Report formats
+  formats:
+    - "json"      # Comprehensive JSON report
+    - "sarif"     # Security SARIF report
+    - "summary"   # Human-readable summary
+  
+  # Compliance thresholds
+  thresholds:
+    # Minimum security score (0-100)
+    min_security_score: 80
+    
+    # Minimum governance score (0-100)
+    min_governance_score: 80
+    
+    # Maximum critical issues allowed
+    max_critical_issues: 0
+    
+    # Maximum warnings allowed
+    max_warnings: 10
+
+# =============================================================================
+# LANGUAGE-SPECIFIC CONFIGURATION
+# =============================================================================
+
+# Go-specific settings
+go:
+  # Build settings
+  build:
+    # Build command
+    command: "build"
+    # Build output directory
+    output_dir: "bin"
+    # Build flags
+    flags: ["-v"]
+  
+  # Test settings
+  test:
+    # Test command
+    command: "test"
+    # Test flags
+    flags: ["-v", "-race", "-cover"]
+    # Test coverage threshold (percentage)
+    coverage_threshold: 80
+  
+  # Linting settings
+  lint:
+    # Enable go vet
+    go_vet: true
+    # Enable gofmt checking
+    gofmt_check: true
+    # Enable golint if available
+    golint: false
+
+# JavaScript/TypeScript-specific settings
+javascript:
+  # Build settings
+  build:
+    # Build script name
+    script: "build"
+    # Enable production build
+    production: true
+  
+  # Test settings
+  test:
+    # Test script name
+    script: "test"
+    # Coverage settings
+    coverage: true
+  
+  # Linting settings
+  lint:
+    # Lint script name
+    script: "lint"
+    # Enable ESLint
+    eslint: true
+    # Enable Prettier
+    prettier: true
+
+# Python-specific settings
+python:
+  # Virtual environment
+  venv:
+    # Create virtual environment
+    create: true
+    # Python version
+    version: "3"
+  
+  # Test settings
+  test:
+    # Test framework (pytest, unittest, etc.)
+    framework: "pytest"
+    # Coverage
+    coverage: true
+  
+  # Linting settings
+  lint:
+    # Enable flake8
+    flake8: true
+    # Enable black
+    black: false
+    # Enable mypy
+    mypy: false
+
+# =============================================================================
+# NOTIFICATIONS CONFIGURATION
+# =============================================================================
+
+notifications:
+  # Enable notifications
+  enabled: false
+  
+  # Notification channels
+  channels:
+    # GitHub status checks
+    github_status: true
+    
+    # Slack notifications (requires webhook URL)
+    slack:
+      enabled: false
+      webhook_url: "\${SLACK_WEBHOOK_URL}"
+      channel: "#ci-cd"
+    
+    # Email notifications (requires SMTP configuration)
+    email:
+      enabled: false
+      smtp_server: ""
+      smtp_port: 587
+      username: ""
+      password: ""
+      recipients: []
+
+# =============================================================================
+# ADVANCED CONFIGURATION
+# =============================================================================
+
+advanced:
+  # Cache configuration
+  cache:
+    # Enable dependency caching
+    enabled: true
+    # Cache key strategy
+    key_strategy: "language+hash"
+    # Cache TTL in hours
+    ttl_hours: 24
+  
+  # Parallel execution
+  parallel:
+    # Enable parallel tasks
+    enabled: true
+    # Maximum parallel jobs
+    max_jobs: 4
+  
+  # Debug mode
+  debug:
+    # Enable debug logging
+    enabled: false
+    # Verbose output
+    verbose: false
+    # Preserve temporary files
+    preserve_temp: false
+
+# =============================================================================
+# OVERRIDES (for specific environments)
+# =============================================================================
+
+# Environment-specific overrides
+environments:
+  # Development environment
+  development:
+    mode: "relaxed"
+    security:
+      fail_on_critical: false
+    governance:
+      enabled: false
+    advanced:
+      debug:
+        enabled: true
+        verbose: true
+  
+  # Production environment
+  production:
+    mode: "strict"
+    compliance:
+      thresholds:
+        min_security_score: 95
+        min_governance_score: 95
+        max_warnings: 0
+  
+  # CI environment
+  ci:
+    timeout_minutes: 60
+    advanced:
+      parallel:
+        enabled: true
+        max_jobs: 8

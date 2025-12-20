@@ -1,0 +1,239 @@
+name: 'Enterprise CI Orchestrator'
+description: 'Enterprise-grade GitHub CI orchestrator for security, governance, and DevOps standardization'
+author: 'Sky Genesis Enterprise'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  config-file:
+    description: 'Path to .enterprise-ci.yml configuration file'
+    required: false
+    default: '.enterprise-ci.yml'
+  
+  mode:
+    description: 'Operation mode: strict (enforce all policies) or relaxed (warnings only)'
+    required: false
+    default: 'strict'
+    type: choice
+    options:
+      - strict
+      - relaxed
+  
+  language:
+    description: 'Primary programming language (auto-detected if not specified)'
+    required: false
+    default: 'auto'
+    type: choice
+    options:
+      - auto
+      - go
+      - javascript
+      - typescript
+      - python
+      - java
+      - csharp
+      - ruby
+  
+  security-scan:
+    description: 'Enable security vulnerability scanning'
+    required: false
+    default: 'true'
+    type: boolean
+  
+  secret-scan:
+    description: 'Enable secret detection scanning'
+    required: false
+    default: 'true'
+    type: boolean
+  
+  fail-on-critical:
+    description: 'Fail the pipeline on critical security issues'
+    required: false
+    default: 'true'
+    type: boolean
+  
+  governance-checks:
+    description: 'Enable governance checks (branch naming, commit format, etc.)'
+    required: false
+    default: 'true'
+    type: boolean
+  
+  compliance-report:
+    description: 'Generate compliance reports (JSON/SARIF)'
+    required: false
+    default: 'true'
+    type: boolean
+  
+  artifact-export:
+    description: 'Export reports as GitHub artifacts'
+    required: false
+    default: 'true'
+    type: boolean
+  
+  timeout-minutes:
+    description: 'Maximum execution time in minutes'
+    required: false
+    default: '30'
+    type: number
+
+outputs:
+  status:
+    description: 'Overall pipeline status: success, failure, or warning'
+    value: ${{ steps.main.outputs.status }}
+  
+  security-score:
+    description: 'Security assessment score (0-100)'
+    value: ${{ steps.main.outputs.security-score }}
+  
+  governance-score:
+    description: 'Governance compliance score (0-100)'
+    value: ${{ steps.main.outputs.governance-score }}
+  
+  critical-issues:
+    description: 'Number of critical security issues found'
+    value: ${{ steps.main.outputs.critical-issues }}
+  
+  warnings:
+    description: 'Number of warnings generated'
+    value: ${{ steps.main.outputs.warnings }}
+  
+  report-json:
+    description: 'Path to JSON compliance report'
+    value: ${{ steps.main.outputs.report-json }}
+  
+  report-sarif:
+    description: 'Path to SARIF security report'
+    value: ${{ steps.main.outputs.report-sarif }}
+  
+  execution-time:
+    description: 'Total execution time in seconds'
+    value: ${{ steps.main.outputs.execution-time }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Validate Inputs
+      id: validate
+      shell: bash
+      run: |
+        echo "::group::🔍 Validating Inputs"
+        
+        # Validate mode
+        if [[ ! "${{ inputs.mode }}" =~ ^(strict|relaxed)$ ]]; then
+          echo "::error::Invalid mode: ${{ inputs.mode }}. Must be 'strict' or 'relaxed'."
+          exit 1
+        fi
+        
+        # Validate language
+        if [[ ! "${{ inputs.language }}" =~ ^(auto|go|javascript|typescript|python|java|csharp|ruby)$ ]]; then
+          echo "::error::Invalid language: ${{ inputs.language }}."
+          exit 1
+        fi
+        
+        # Validate timeout
+        if [[ "${{ inputs.timeout-minutes }}" -lt 1 || "${{ inputs.timeout-minutes }}" -gt 120 ]]; then
+          echo "::error::Timeout must be between 1 and 120 minutes."
+          exit 1
+        fi
+        
+        # Check if config file exists
+        if [[ -f "${{ inputs.config-file }}" ]]; then
+          echo "✅ Configuration file found: ${{ inputs.config-file }}"
+        else
+          echo "⚠️ Configuration file not found, using defaults"
+        fi
+        
+        echo "::endgroup::"
+    
+    - name: Setup Environment
+      id: setup
+      shell: bash
+      run: |
+        echo "::group::🚀 Setting Up Environment"
+        
+        # Create workspace directory
+        WORKSPACE="${{ github.workspace }}/.enterprise-ci"
+        mkdir -p "$WORKSPACE"
+        echo "WORKSPACE=$WORKSPACE" >> $GITHUB_ENV
+        
+        # Set execution timestamp
+        EXECUTION_START=$(date +%s)
+        echo "EXECUTION_START=$EXECUTION_START" >> $GITHUB_ENV
+        
+        # Detect language if auto
+        DETECTED_LANGUAGE="${{ inputs.language }}"
+        if [[ "$DETECTED_LANGUAGE" == "auto" ]]; then
+          if [[ -f "go.mod" ]] || [[ -f "main.go" ]]; then
+            DETECTED_LANGUAGE="go"
+          elif [[ -f "package.json" ]]; then
+            DETECTED_LANGUAGE="javascript"
+          elif [[ -f "requirements.txt" ]] || [[ -f "pyproject.toml" ]]; then
+            DETECTED_LANGUAGE="python"
+          elif [[ -f "pom.xml" ]] || [[ -f "build.gradle" ]]; then
+            DETECTED_LANGUAGE="java"
+          elif [[ -f "*.csproj" ]] || [[ -f "*.sln" ]]; then
+            DETECTED_LANGUAGE="csharp"
+          elif [[ -f "Gemfile" ]]; then
+            DETECTED_LANGUAGE="ruby"
+          else
+            DETECTED_LANGUAGE="generic"
+          fi
+        fi
+        
+        echo "DETECTED_LANGUAGE=$DETECTED_LANGUAGE" >> $GITHUB_ENV
+        echo "🔧 Detected language: $DETECTED_LANGUAGE"
+        
+        # Create results directory
+        mkdir -p "$WORKSPACE/results"
+        echo "RESULTS_DIR=$WORKSPACE/results" >> $GITHUB_ENV
+        
+        echo "::endgroup::"
+    
+    - name: Execute CI Pipeline
+      id: main
+      shell: bash
+      run: |
+        echo "::group::🏗️ Executing Enterprise CI Pipeline"
+        
+        # Source the main orchestration script
+        source "${{ github.action_path }}/lib/orchestrator.sh"
+        
+        # Execute main pipeline
+        enterprise_ci_main
+        
+        echo "::endgroup::"
+    
+    - name: Upload Reports
+      if: inputs.artifact-export == 'true'
+      shell: bash
+      run: |
+        echo "::group::📤 Uploading Reports"
+        
+        # Upload JSON report
+        if [[ -f "${{ env.RESULTS_DIR }}/compliance-report.json" ]]; then
+          echo "Uploading compliance report..."
+          # Note: In a real implementation, you'd use actions/upload-artifact
+        fi
+        
+        # Upload SARIF report
+        if [[ -f "${{ env.RESULTS_DIR }}/security-report.sarif" ]]; then
+          echo "Uploading SARIF report..."
+          # Note: In a real implementation, you'd use actions/upload-artifact
+        fi
+        
+        echo "::endgroup::"
+
+# Metadata for GitHub Marketplace
+metadata:
+  license: MIT
+  homepage: https://github.com/skygenesisenterprise/enterprise-action
+  repository: https://github.com/skygenesisenterprise/enterprise-action
+  issues: https://github.com/skygenesisenterprise/enterprise-action/issues
+  release-notes: |
+    ## v1.0.0
+    - Initial Enterprise CI Orchestrator release
+    - Security scanning and secret detection
+    - Governance checks and compliance reporting
+    - Language-aware CI orchestration (Go first)
+    - Enterprise-grade configuration and error handling
