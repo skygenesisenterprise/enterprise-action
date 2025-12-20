@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  enterprise-ci:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: skygenesis/enterprise-ci-action:latest
+    container_name: enterprise-ci-action
+    environment:
+      - MODE=${MODE:-strict}
+      - LANGUAGE=${LANGUAGE:-auto}
+      - SECURITY_SCAN=${SECURITY_SCAN:-true}
+      - SECRET_SCAN=${SECRET_SCAN:-true}
+      - FAIL_ON_CRITICAL=${FAIL_ON_CRITICAL:-true}
+      - GOVERNANCE_CHECKS=${GOVERNANCE_CHECKS:-true}
+      - COMPLIANCE_REPORT=${COMPLIANCE_REPORT:-true}
+      - TIMEOUT_MINUTES=${TIMEOUT_MINUTES:-30}
+    volumes:
+      - ./results:/tmp/workspace/.enterprise-ci/results
+      - ${WORKSPACE:-./workspace}:/tmp/workspace
+      - /var/run/docker.sock:/var/run/docker.sock
+    working_dir: /tmp/workspace
+    networks:
+      - enterprise-ci-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "test -f /action/lib/orchestrator.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Optional: Web interface for results
+  results-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: base
+    image: skygenesis/enterprise-ci-results:latest
+    container_name: enterprise-ci-results
+    ports:
+      - "8080:8080"
+    environment:
+      - RESULTS_DIR=/tmp/workspace/.enterprise-ci/results
+    volumes:
+      - ./results:/tmp/workspace/.enterprise-ci/results:ro
+    networks:
+      - enterprise-ci-network
+    depends_on:
+      - enterprise-ci
+    profiles:
+      - ui
+    command: ["python3", "-m", "http.server", "8080", "--directory", "/tmp/workspace/.enterprise-ci/results"]
+
+networks:
+  enterprise-ci-network:
+    driver: bridge
+    name: enterprise-ci-network
+
+volumes:
+  results:
+    driver: local
+    name: enterprise-ci-results
+  workspace:
+    driver: local
+    name: enterprise-ci-workspace
