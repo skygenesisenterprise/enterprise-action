@@ -1,8 +1,422 @@
-# Enterprise CI Configuration
-# Sky Genesis Enterprise - v1.0.0
+# Sky Genesis Enterprise CI Configuration
+# Sky Genesis Enterprise - v2.0.0 - Enhanced Enterprise Orchestrator
 # 
-# This file controls the behavior of the Enterprise CI Orchestrator.
-# All settings are optional - reasonable defaults are provided.
+# This file controls the complete CI/CD pipeline including workflows,
+# builds, deployments, and artifact management.
+# Inspired by GitHub Actions workflows and Docker build systems.
+
+version: "2.0"
+
+# =============================================================================
+# WORKFLOW DEFINITIONS
+# =============================================================================
+
+workflows:
+  # Primary CI workflow - runs on pushes and PRs
+  ci:
+    triggers:
+      push:
+        branches: ["main", "develop", "feature/*", "hotfix/*"]
+      pull_request:
+        branches: ["main", "develop"]
+      schedule:
+        - cron: '0 2 * * *'  # Daily at 2 AM
+    
+    environment: ci
+    timeout: 60m
+    
+    jobs:
+      - name: "security-scan"
+        type: security
+        condition: "always"
+        timeout: 20m
+        outputs: ["security-report", "sarif"]
+        
+      - name: "governance-check"
+        type: governance
+        condition: "always"
+        timeout: 10m
+        outputs: ["governance-report"]
+        
+      - name: "build-all"
+        type: matrix
+        strategy:
+          matrix:
+            target: ["docker", "mobile", "desktop"]
+            arch: ["amd64", "arm64"]
+        condition: "success()"
+        timeout: 45m
+        outputs: ["build-artifacts"]
+        
+      - name: "test-comprehensive"
+        type: test
+        needs: ["build-all"]
+        condition: "success()"
+        timeout: 30m
+        outputs: ["test-results"]
+        
+      - name: "package-artifacts"
+        type: package
+        needs: ["build-all", "test-comprehensive"]
+        condition: "success()"
+        timeout: 25m
+        outputs: ["package-artifacts"]
+
+  # Release workflow - runs on version tags
+  release:
+    triggers:
+      push:
+        tags: ["v*.*.*"]
+    
+    environment: production
+    timeout: 120m
+    
+    jobs:
+      - name: "build-release"
+        type: release
+        strategy:
+          matrix:
+            target: ["docker", "mobile", "desktop"]
+        timeout: 60m
+        outputs: ["release-artifacts"]
+        
+      - name: "sign-artifacts"
+        type: security
+        action: code-signing
+        needs: ["build-release"]
+        condition: "success()"
+        timeout: 30m
+        outputs: ["signed-artifacts"]
+        
+      - name: "deploy-registries"
+        type: deployment
+        action: registry-push
+        needs: ["sign-artifacts"]
+        condition: "success()"
+        timeout: 45m
+        outputs: ["registry-status"]
+        
+      - name: "deploy-stores"
+        type: deployment
+        action: store-deployment
+        needs: ["sign-artifacts"]
+        condition: "success()"
+        timeout: 60m
+        outputs: ["store-status"]
+        
+      - name: "create-github-release"
+        type: release
+        action: github-release
+        needs: ["sign-artifacts"]
+        condition: "success()"
+        timeout: 15m
+
+  # Mobile CI workflow - focused on mobile apps
+  mobile-ci:
+    triggers:
+      push:
+        branches: ["mobile/*", "feature/mobile/*"]
+        paths: ["webapp/**", "mobile/**"]
+      pull_request:
+        branches: ["main", "develop"]
+        paths: ["webapp/**", "mobile/**"]
+    
+    environment: mobile
+    timeout: 90m
+    
+    jobs:
+      - name: "mobile-security"
+        type: security
+        scope: mobile
+        timeout: 20m
+        
+      - name: "build-mobile"
+        type: matrix
+        strategy:
+          matrix:
+            platform: ["ios", "android"]
+            build_type: ["debug", "release"]
+        timeout: 60m
+        
+      - name: "mobile-testing"
+        type: test
+        scope: mobile
+        needs: ["build-mobile"]
+        timeout: 30m
+        
+      - name: "mobile-signing"
+        type: security
+        action: code-signing
+        needs: ["build-mobile", "mobile-testing"]
+        condition: "matrix.build_type == 'release'"
+        timeout: 20m
+
+# =============================================================================
+# BUILD CONFIGURATION
+# =============================================================================
+
+build:
+  # Docker builds with multi-platform support
+  docker:
+    enabled: true
+    
+    # Build configuration
+    context: "."
+    dockerfile: "Dockerfile"
+    
+    # Multi-platform builds
+    platforms:
+      - "linux/amd64"
+      - "linux/arm64"
+      - "linux/arm/v7"
+    
+    # Build arguments and secrets
+    args:
+      BUILD_DATE: "${{ github.event.head_commit.timestamp }}"
+      VCS_REF: "${{ github.sha }}"
+      VERSION: "${{ github.ref_name }}"
+    
+    # Cache configuration
+    cache:
+      enabled: true
+      type: "gha"  # GitHub Actions cache
+      from: "type=gha"
+      to: "type=gha,mode=max"
+    
+    # Tags configuration
+    tags:
+      - "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+      - "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}"
+      - "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.ref_name }}"
+    
+    # Labels configuration
+    labels:
+      org.opencontainers.image.title: "Enterprise Action"
+      org.opencontainers.image.description: "Enterprise CI/CD Orchestrator"
+      org.opencontainers.image.url: "https://github.com/skygenesisenterprise/enterprise-action"
+      org.opencontainers.image.source: "https://github.com/skygenesisenterprise/enterprise-action"
+      org.opencontainers.image.version: "${{ github.ref_name }}"
+      org.opencontainers.image.created: "${{ github.event.head_commit.timestamp }}"
+      org.opencontainers.image.revision: "${{ github.sha }}"
+      org.opencontainers.image.licenses: "MIT"
+    
+    # Build output
+    push: ${{ github.event_name != 'pull_request' }}
+    load: false
+    outputs: ["type=image,name=enterprise-action"]
+
+  # Mobile builds with Capacitor
+  mobile:
+    enabled: true
+    
+    # Capacitor configuration
+    capacitor:
+      project_dir: "webapp"
+      app_id: "com.enterprise.action.mobile"
+      app_name: "Enterprise Action Mobile"
+      web_dir: "www"
+      package_manager: "npm"
+    
+    # iOS configuration
+    ios:
+      enabled: true
+      deployment_target: "13.0"
+      configuration: ["Debug", "Release"]
+      
+      # Code signing
+      signing:
+        enabled: true
+        certificate: "${{ IOS_CERTIFICATE }}"
+        provisioning_profile: "${{ IOS_PROVISIONING_PROFILE }}"
+        team_id: "${{ IOS_TEAM_ID }}"
+      
+      # Build settings
+      xcode:
+        version: "15.0+"
+        build_settings:
+          "ENABLE_BITCODE": "NO"
+          "CODE_SIGNING_ALLOWED": "YES"
+      
+      # App Store configuration
+      app_store:
+        enabled: true
+        app_id: "${{ IOS_APP_ID }}"
+        api_key: "${{ IOS_API_KEY }}"
+        issuer_id: "${{ IOS_ISSUER_ID }}"
+    
+    # Android configuration
+    android:
+      enabled: true
+      compile_sdk_version: 34
+      min_sdk_version: 24
+      target_sdk_version: 34
+      build_types: ["debug", "release"]
+      
+      # Code signing
+      signing:
+        enabled: true
+        keystore: "${{ ANDROID_KEYSTORE }}"
+        keystore_password: "${{ ANDROID_KEYSTORE_PASSWORD }}"
+        key_alias: "${{ ANDROID_KEY_ALIAS }}"
+        key_password: "${{ ANDROID_KEY_PASSWORD }}"
+      
+      # Build configuration
+      gradle:
+        use_wrapper: true
+        tasks:
+          debug: ["assembleDebug"]
+          release: ["assembleRelease"]
+        properties:
+          "android.useAndroidX": "true"
+          "android.enableJetifier": "true"
+      
+      # Play Store configuration
+      play_store:
+        enabled: true
+        service_account: "${{ GOOGLE_PLAY_SERVICE_ACCOUNT }}"
+        package_name: "${{ ANDROID_PACKAGE_NAME }}"
+        track: "internal"  # internal, alpha, beta, production
+
+  # Desktop builds
+  desktop:
+    enabled: false
+    
+    # Windows builds
+    windows:
+      enabled: false
+      architecture: ["amd64", "arm64"]
+      installer: "msi"
+      framework: "net6.0"
+      
+      # Code signing
+      signing:
+        enabled: false
+        certificate: "${{ WINDOWS_CODE_SIGNING_CERT }]"
+        timestamp_server: "http://timestamp.digicert.com"
+      
+      # Build configuration
+      msbuild:
+        configuration: ["Debug", "Release"]
+        platform: ["x64", "ARM64"]
+        restore: true
+        self_contained: true
+    
+    # macOS builds
+    macos:
+      enabled: false
+      architecture: ["amd64", "arm64"]
+      package: "dmg"
+      notarization: true
+      
+      # Code signing
+      signing:
+        enabled: false
+        identity: "${{ MACOS_SIGNING_IDENTITY }]"
+        certificate: "${{ MACOS_DEVELOPER_CERT }]"
+      
+      # Build configuration
+      xcode:
+        configuration: ["Debug", "Release"]
+        archive: true
+        export: true
+    
+    # Linux builds
+    linux:
+      enabled: false
+      architecture: ["amd64", "arm64"]
+      packages: ["deb", "rpm", "appimage", "tar.gz"]
+      
+      # Build configuration
+      fpm:
+        maintainainer: "Enterprise Team <team@enterprise.com>"
+        license: "MIT"
+        vendor: "Sky Genesis Enterprise"
+        url: "https://skygenesisenterprise.com"
+
+# =============================================================================
+# REGISTRY CONFIGURATION
+# =============================================================================
+
+registries:
+  # Container registries
+  docker:
+    - name: "github"
+      type: "ghcr"
+      url: "ghcr.io"
+      username: "${{ github.actor }}"
+      password: "${{ secrets.GITHUB_TOKEN }}"
+      
+    - name: "dockerhub"
+      type: "docker"
+      url: "docker.io"
+      username: "${{ secrets.DOCKER_USERNAME }}"
+      password: "${{ secrets.DOCKER_PASSWORD }}"
+      
+    - name: "harbor"
+      type: "harbor"
+      url: "${{ secrets.HARBOR_URL }}"
+      username: "${{ secrets.HARBOR_USERNAME }}"
+      password: "${{ secrets.HARBOR_PASSWORD }}"
+      project: "enterprise"
+
+  # Mobile stores
+  mobile:
+    - name: "ios-appstore"
+      type: "apple"
+      api_key: "${{ IOS_API_KEY }}"
+      issuer_id: "${{ IOS_ISSUER_ID }}"
+      
+    - name: "android-playstore"
+      type: "google"
+      service_account: "${{ GOOGLE_PLAY_SERVICE_ACCOUNT }}"
+      package_name: "${{ ANDROID_PACKAGE_NAME }}"
+
+# =============================================================================
+# SECURITY & SIGNING CONFIGURATION
+# =============================================================================
+
+security:
+  # Global security settings
+  enabled: true
+  fail_on_critical: true
+  secret_scan: true
+  
+  # Code signing configuration
+  code_signing:
+    enabled: true
+    providers:
+      # Docker image signing with Cosign
+      docker:
+        type: "cosign"
+        key_ref: "${{ secrets.COSIGN_KEY }}"
+        timeout: 10m
+        
+      # iOS code signing
+      ios:
+        type: "apple-developer"
+        certificate_ref: "${{ secrets.IOS_CERTIFICATE }}"
+        provisioning_profile_ref: "${{ secrets.IOS_PROVISIONING_PROFILE }}"
+        team_id: "${{ secrets.IOS_TEAM_ID }}"
+        
+      # Android APK signing
+      android:
+        type: "android-developer"
+        keystore_ref: "${{ secrets.ANDROID_KEYSTORE }}"
+        key_alias: "${{ secrets.ANDROID_KEY_ALIAS }}"
+        
+      # Windows code signing
+      windows:
+        type: "authenticode"
+        certificate_ref: "${{ secrets.WINDOWS_CODE_SIGNING_CERT }]"
+        timestamp_server: "http://timestamp.digicert.com"
+        
+      # macOS code signing and notarization
+      macos:
+        type: "apple-developer"
+        identity_ref: "${{ secrets.MACOS_SIGNING_IDENTITY }]"
+        notarization: true
+        apple_id: "${{ secrets.APPLE_ID }}"
+        app_password: "${{ secrets.APPLE_APP_PASSWORD }}"
 
 # =============================================================================
 # GLOBAL SETTINGS
@@ -14,55 +428,305 @@ mode: strict
 # Primary programming language (auto-detect if 'auto')
 language: auto
 
-# Maximum execution time in minutes
+# Default timeout in minutes
 timeout_minutes: 30
+
+# =============================================================================
+# DEPLOYMENT CONFIGURATION
+# =============================================================================
+
+deployment:
+  # Environment configurations
+  environments:
+    # Development environment
+    development:
+      type: "docker-compose"
+      strategy: "recreate"
+      auto_deploy: false
+      require_approval: false
+      
+      # Docker Compose configuration
+      docker_compose:
+        file: "docker-compose.dev.yml"
+        services: ["app", "db", "redis"]
+        health_check: true
+        timeout: 60s
+      
+      # Environment variables
+      variables:
+        NODE_ENV: "development"
+        LOG_LEVEL: "debug"
+        DEBUG: "true"
+    
+    # Staging environment
+    staging:
+      type: "kubernetes"
+      strategy: "rolling"
+      auto_deploy: true
+      require_approval: false
+      
+      # Kubernetes configuration
+      kubernetes:
+        namespace: "enterprise-staging"
+        context: "staging-cluster"
+        manifests: ["k8s/staging/"]
+        helm_chart: "charts/enterprise"
+        helm_values: ["values-staging.yaml"]
+      
+      # Health checks
+      health_checks:
+        - endpoint: "/health"
+          expected_status: 200
+          timeout: 30s
+          interval: 10s
+        - endpoint: "/ready"
+          expected_status: 200
+          timeout: 30s
+          interval: 10s
+      
+      # Rollback configuration
+      rollback:
+        enabled: true
+        on_failure: true
+        timeout: 300s
+        cleanup: true
+    
+    # Production environment
+    production:
+      type: "kubernetes"
+      strategy: "blue-green"
+      auto_deploy: true
+      require_approval: true
+      required_approvers: 2
+      
+      # Kubernetes configuration
+      kubernetes:
+        namespace: "enterprise-prod"
+        context: "prod-cluster"
+        manifests: ["k8s/production/"]
+        helm_chart: "charts/enterprise"
+        helm_values: ["values-prod.yaml"]
+      
+      # Health checks
+      health_checks:
+        - endpoint: "/health"
+          expected_status: 200
+          timeout: 60s
+          interval: 15s
+        - endpoint: "/ready"
+          expected_status: 200
+          timeout: 60s
+          interval: 15s
+        - endpoint: "/metrics"
+          expected_status: 200
+          timeout: 30s
+          interval: 30s
+      
+      # Rollback configuration
+      rollback:
+        enabled: true
+        on_failure: true
+        timeout: 600s
+        cleanup: true
+        investigation_period: 300s
+      
+      # Multi-region deployment
+      regions:
+        - name: "us-east-1"
+          cluster: "prod-us-east-1"
+          primary: true
+        - name: "eu-west-1"
+          cluster: "prod-eu-west-1"
+          primary: false
+        - name: "ap-southeast-2"
+          cluster: "prod-ap-southeast-2"
+          primary: false
+
+# =============================================================================
+# ARTIFACT MANAGEMENT
+# =============================================================================
+
+artifacts:
+  # Storage configuration
+  storage:
+    # Primary storage (S3-compatible)
+    primary:
+      type: "s3"
+      bucket: "${{ secrets.ARTIFACT_BUCKET }}"
+      region: "us-east-1"
+      encryption: true
+      retention_days: 90
+      
+    # Secondary storage for redundancy
+    secondary:
+      type: "gcs"
+      bucket: "${{ secrets.GCS_ARTIFACT_BUCKET }}"
+      region: "us-central1"
+      encryption: true
+      retention_days: 30
+    
+    # Local cache
+    cache:
+      type: "filesystem"
+      path: "./cache/artifacts"
+      max_size: "10GB"
+      cleanup_after: "7d"
+  
+  # Artifact lifecycle
+  lifecycle:
+    # Promotion paths
+    promotion:
+      - from: "ci-builds"
+        to: "staging"
+        condition: "success() && !pr()"
+      - from: "staging"
+        to: "production"
+        condition: "approval && stability_24h"
+    
+    # Retention policies
+    retention:
+      builds:
+        ci: "30d"
+        staging: "90d"
+        production: "365d"
+      releases: "730d"  # 2 years
+      snapshots: "14d"
+  
+  # Metadata configuration
+  metadata:
+    # Extract metadata automatically
+    extract:
+      git: true
+      build_info: true
+      dependencies: true
+      security_scans: true
+    
+    # Custom metadata fields
+    custom:
+      team: "enterprise"
+      product: "ci-cd-orchestrator"
+      cost_center: "engineering"
+      
+    # Compliance metadata
+    compliance:
+      sbom: true  # Software Bill of Materials
+      cve_scan: true
+      license_check: true
+      provenance: true
 
 # =============================================================================
 # SECURITY CONFIGURATION
 # =============================================================================
 
 security:
-  # Enable dependency vulnerability scanning
+  # Global security settings
   enabled: true
-  
-  # Enable secret detection scanning
+  fail_on_critical: true
   secret_scan: true
   
-  # Fail the pipeline on critical security issues
-  fail_on_critical: true
+  # Enhanced dependency scanning
+  sca:
+    enabled: true
+    tools:
+      - name: "snyk"
+        fail_on: ["high", "critical"]
+        severities: ["low", "medium", "high", "critical"]
+        monitor: true
+        
+      - name: "trivy"
+        scan_types: ["os", "library"]
+        format: ["sarif", "json"]
+        
+      - name: "grype"
+        db_update: true
+        fail_on: ["high", "critical"]
+    
+    # Custom vulnerability database
+    custom_db:
+      enabled: false
+      url: "${{ secrets.VULN_DB_URL }}"
+      update_frequency: "daily"
   
-  # Security scanning tools configuration
-  tools:
-    # Go vulnerability scanning
-    go:
-      govulncheck: true
-      go_list_fallback: true
-    
-    # JavaScript/TypeScript scanning
-    javascript:
-      npm_audit: true
-      yarn_audit: true
-    
-    # Python scanning
-    python:
-      safety: true
-      pip_audit: true
-    
-    # Java scanning
-    java:
-      owasp_dependency_check: false  # Requires installation
-      maven_dependency_plugin: true
-      gradle_dependencies: true
+  # Static Application Security Testing (SAST)
+  sast:
+    enabled: true
+    tools:
+      - name: "sonarqube"
+        server: "${{ secrets.SONAR_HOST_URL }}"
+        token: "${{ secrets.SONAR_TOKEN }}"
+        quality_gate: true
+        
+      - name: "checkmarx"
+        server: "${{ secrets.CHECKMARX_URL }}"
+        username: "${{ secrets.CHECKMARX_USERNAME }}"
+        password: "${{ secrets.CHECKMARX_PASSWORD }}"
+        preset: "OWASP Top 10"
+        
+      - name: "semgrep"
+        config: ["p/security-audit", "p/owasp-top-ten"]
+        timeout: 10m
   
-  # Secret detection patterns (extend defaults)
-  secret_patterns:
-    - "password\\s*=\\s*['\"][^'\"]+['\"]"
-    - "api[_-]?key\\s*=\\s*['\"][^'\"]{20,}['\"]"
-    - "secret[_-]?key\\s*=\\s*['\"][^'\"]{20,}['\"]"
-    - "token\\s*=\\s*['\"][^'\"]{20,}['\"]"
-    - "aws[_-]?access[_-]?key[_-]?id\\s*=\\s*['\"][A-Z0-9]{20}['\"]"
-    - "ghp_[a-zA-Z0-9]{36}"
-    - "xoxb-[0-9]{10,}-[0-9]{10,}-[a-zA-Z0-9]{24}"
+  # Secret detection with enhanced patterns
+  secrets:
+    enabled: true
+    # Pre-defined patterns
+    predefined_patterns:
+      - "aws-access-key"
+      - "aws-secret-key"
+      - "github-token"
+      - "slack-token"
+      - "database-url"
+      - "private-key"
+      - "jwt-token"
+    
+    # Custom patterns
+    custom_patterns:
+      - name: "internal-api-key"
+        pattern: "INTERNAL_API_KEY\\s*=\\s*['\"][^'\"]{20,}['\"]"
+        severity: "high"
+        
+      - name: "enterprise-credential"
+        pattern: "ENTERPRISE_(USER|PASS)\\s*=\\s*['\"][^'\"]+['\"]"
+        severity: "critical"
+    
+    # Exclusions
+    exclude_paths:
+      - "**/test/**"
+      - "**/tests/**"
+      - "**/mock/**"
+      - "**/*.example"
+      - "**/docs/**"
+  
+  # Infrastructure as Code scanning
+  iac:
+    enabled: true
+    tools:
+      - name: "tfsec"
+        directories: ["infrastructure/", "terraform/"]
+        
+      - name: "checkov"
+        directories: ["infrastructure/", "k8s/"]
+        frameworks: ["terraform", "kubernetes"]
+  
+  # Container security
+  container:
+    enabled: true
+    tools:
+      - name: "trivy"
+        scan_types: ["os", "library"]
+        severity_threshold: "high"
+        
+      - name: "clair"
+        database_update: true
+        ignore_unfixed: true
+    
+    # Runtime security
+    runtime:
+      enabled: false
+      tools:
+        - name: "falco"
+          config: "falco/rules/"
+          output: "json"
 
 # =============================================================================
 # GOVERNANCE CONFIGURATION
@@ -180,6 +844,192 @@ compliance:
     
     # Maximum warnings allowed
     max_warnings: 10
+
+# =============================================================================
+# MOBILE BUILD CONFIGURATION
+# =============================================================================
+
+mobile:
+  # Enable mobile app building
+  enabled: false
+  
+  # Mobile platforms to build
+  platforms:
+    ios: false
+    android: false
+  
+  # Capacitor configuration
+  capacitor:
+    # Capacitor project directory (relative to root)
+    project_dir: "webapp"
+    
+    # App configuration
+    app:
+      # Application ID (reverse domain notation)
+      app_id: "com.enterprise.action.mobile"
+      
+      # Application name
+      app_name: "Enterprise Action Mobile"
+      
+      # Web assets directory
+      web_dir: "www"
+      
+      # Package manager
+      package_manager: "npm"  # npm, yarn, pnpm
+    
+    # Build configuration
+    build:
+      # Sync before building
+      sync_before_build: true
+      
+      # Clean build
+      clean: false
+      
+      # Build type
+      type: "release"  # debug, release
+    
+    # iOS-specific settings
+    ios:
+      # iOS deployment target
+      deployment_target: "13.0"
+      
+      # iOS build configuration
+      configuration: "Release"  # Debug, Release
+      
+      # iOS signing (for App Store distribution)
+      signing:
+        # Enable code signing
+        enabled: false
+        
+        # Provisioning profile path
+        provisioning_profile: ""
+        
+        # Certificate path
+        certificate: ""
+        
+        # Team ID
+        team_id: ""
+      
+      # Xcode settings
+      xcode:
+        # Xcode version (optional)
+        version: ""
+        
+        # Build settings overrides
+        build_settings: {}
+    
+    # Android-specific settings
+    android:
+      # Android API level
+      compile_sdk_version: 34
+      
+      # Minimum SDK version
+      min_sdk_version: 24
+      
+      # Target SDK version
+      target_sdk_version: 34
+      
+      # Android build type
+      build_type: "release"  # debug, release
+      
+      # Android signing (for Play Store distribution)
+      signing:
+        # Enable APK signing
+        enabled: false
+        
+        # Keystore path
+        keystore_path: ""
+        
+        # Keystore password
+        keystore_password: ""
+        
+        # Key alias
+        key_alias: ""
+        
+        # Key password
+        key_password: ""
+      
+      # Gradle settings
+      gradle:
+        # Gradle wrapper usage
+        use_wrapper: true
+        
+        # Gradle tasks to execute
+        tasks: ["assembleRelease"]
+        
+        # Gradle properties
+        properties: {}
+    
+    # Plugin configuration
+    plugins:
+      # Enable SplashScreen plugin
+      splash_screen:
+        enabled: true
+        show_duration: 3000
+        auto_hide: true
+      
+      # Enable StatusBar plugin
+      status_bar:
+        enabled: true
+        style: "default"
+      
+      # Enable App plugin
+      app:
+        enabled: true
+      
+      # Enable Device plugin
+      device:
+        enabled: true
+      
+      # Enable Network plugin
+      network:
+        enabled: true
+    
+    # Release configuration
+    release:
+      # Create release artifacts
+      create_artifacts: true
+      
+      # Artifact formats
+      formats:
+        ios: ["ipa"]          # ipa, xcarchive
+        android: ["apk", "aab"] # apk, aab
+      
+      # Export directory for build artifacts
+      export_dir: "dist/mobile"
+      
+      # GitHub release (for tagged builds)
+      github:
+        enabled: false
+        create_release: true
+        upload_assets: true
+    
+    # Testing configuration
+    testing:
+      # Enable mobile testing
+      enabled: false
+      
+      # iOS testing
+      ios:
+        # Run unit tests
+        unit_tests: false
+        
+        # Run UI tests
+        ui_tests: false
+        
+        # Test target
+        target: ""
+      
+      # Android testing
+      android:
+        # Run unit tests
+        unit_tests: false
+        
+        # Run instrumentation tests
+        instrumentation_tests: false
+        
+        # Test variant
+        variant: ""
 
 # =============================================================================
 # LANGUAGE-SPECIFIC CONFIGURATION

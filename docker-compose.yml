@@ -1,68 +1,292 @@
 version: '3.8'
 
 services:
+  # Main Enterprise CI Orchestrator service
   enterprise-ci:
     build:
       context: .
       dockerfile: Dockerfile
-      target: runtime
-    image: skygenesis/enterprise-ci-action:latest
+      args:
+        BUILD_DATE: ${BUILD_DATE:-$(date -u +'%Y-%m-%dT%H:%M:%SZ')}
+        VCS_REF: ${VCS_REF:-$(git rev-parse --short HEAD)}
+    image: skygenesis/enterprise-ci-action:2.0.0
     container_name: enterprise-ci-action
+    hostname: enterprise-ci
+    
+    # Environment configuration for v2.0 enterprise orchestration
     environment:
-      - MODE=${MODE:-strict}
-      - LANGUAGE=${LANGUAGE:-auto}
-      - SECURITY_SCAN=${SECURITY_SCAN:-true}
-      - SECRET_SCAN=${SECRET_SCAN:-true}
-      - FAIL_ON_CRITICAL=${FAIL_ON_CRITICAL:-true}
-      - GOVERNANCE_CHECKS=${GOVERNANCE_CHECKS:-true}
-      - COMPLIANCE_REPORT=${COMPLIANCE_REPORT:-true}
-      - TIMEOUT_MINUTES=${TIMEOUT_MINUTES:-30}
+      # Core orchestration settings
+      - ENTERPRISE_CI_MODE=${MODE:-strict}
+      - ENTERPRISE_CI_LANGUAGE=${LANGUAGE:-auto}
+      - ENTERPRISE_CI_VERSION=2.0.0
+      - ENTERPRISE_CI_TIMEOUT_MINUTES=${TIMEOUT_MINUTES:-30}
+      
+      # Workflow orchestration
+      - ENTERPRISE_CI_WORKFLOW=${WORKFLOW:-ci}
+      - ENTERPRISE_CI_TRIGGER_EVENT=${TRIGGER_EVENT:-push}
+      - ENTERPRISE_CI_TRIGGER_BRANCH=${TRIGGER_BRANCH:-main}
+      - ENTERPRISE_CI_TRIGGER_TAG=${TRIGGER_TAG:-}
+      
+      # Build configuration
+      - ENTERPRISE_CI_BUILD_DOCKER_ENABLED=${BUILD_DOCKER:-true}
+      - ENTERPRISE_CI_BUILD_MOBILE_ENABLED=${BUILD_MOBILE:-false}
+      - ENTERPRISE_CI_BUILD_DESKTOP_ENABLED=${BUILD_DESKTOP:-false}
+      
+      # Security settings
+      - ENTERPRISE_CI_SECURITY_ENABLED=${SECURITY_SCAN:-true}
+      - ENTERPRISE_CI_SECURITY_SECRET_SCAN=${SECRET_SCAN:-true}
+      - ENTERPRISE_CI_SECURITY_SCA_ENABLED=${SECURITY_SCA:-true}
+      - ENTERPRISE_CI_SECURITY_SAST_ENABLED=${SECURITY_SAST:-false}
+      - ENTERPRISE_CI_SECURITY_FAIL_ON_CRITICAL=${FAIL_ON_CRITICAL:-true}
+      
+      # Governance settings
+      - ENTERPRISE_CI_GOVERNANCE_ENABLED=${GOVERNANCE_CHECKS:-true}
+      - ENTERPRISE_CI_GOVERNANCE_BRANCH_POLICIES_ENABLED=${BRANCH_POLICIES:-true}
+      - ENTERPRISE_CI_GOVERNANCE_COMMIT_POLICIES_ENABLED=${COMMIT_POLICIES:-true}
+      
+      # Deployment configuration
+      - ENTERPRISE_CI_DEPLOYMENT_ENABLED=${DEPLOYMENT_ENABLED:-false}
+      - ENTERPRISE_CI_DEPLOYMENT_ENVIRONMENT=${DEPLOYMENT_ENVIRONMENT:-staging}
+      - ENTERPRISE_CI_DEPLOYMENT_STRATEGY=${DEPLOYMENT_STRATEGY:-rolling}
+      
+      # Registry configuration
+      - ENTERPRISE_CI_REGISTRY_DOCKER_ENABLED=${DOCKER_REGISTRY_ENABLED:-false}
+      - ENTERPRISE_CI_REGISTRY_MOBILE_ENABLED=${MOBILE_REGISTRY_ENABLED:-false}
+      
+      # Artifact configuration
+      - ENTERPRISE_CI_ARTIFACTS_ENABLED=${ARTIFACTS_ENABLED:-true}
+      - ENTERPRISE_CI_ARTIFACTS_STORAGE_TYPE=${ARTIFACTS_STORAGE_TYPE:-local}
+      - ENTERPRISE_CI_ARTIFACTS_RETENTION_DAYS=${ARTIFACTS_RETENTION_DAYS:-30}
+      
+      # Notification settings
+      - ENTERPRISE_CI_NOTIFICATIONS_ENABLED=${NOTIFICATIONS_ENABLED:-false}
+      - ENTERPRISE_CI_NOTIFICATIONS_SLACK_ENABLED=${SLACK_ENABLED:-false}
+      
+      # Advanced settings
+      - ENTERPRISE_CI_ADVANCED_CACHE_ENABLED=${CACHE_ENABLED:-true}
+      - ENTERPRISE_CI_ADVANCED_PARALLEL_ENABLED=${PARALLEL_ENABLED:-true}
+      - ENTERPRISE_CI_ADVANCED_DEBUG_ENABLED=${DEBUG_ENABLED:-false}
+      - ENTERPRISE_CI_ADVANCED_DEBUG_VERBOSE=${DEBUG_VERBOSE:-false}
+      
+      # Service connections (secrets)
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - DOCKER_USERNAME=${DOCKER_USERNAME:-}
+      - DOCKER_PASSWORD=${DOCKER_PASSWORD:-}
+      - HARBOR_URL=${HARBOR_URL:-}
+      - HARBOR_USERNAME=${HARBOR_USERNAME:-}
+      - HARBOR_PASSWORD=${HARBOR_PASSWORD:-}
+      - IOS_API_KEY=${IOS_API_KEY:-}
+      - IOS_ISSUER_ID=${IOS_ISSUER_ID:-}
+      - IOS_TEAM_ID=${IOS_TEAM_ID:-}
+      - ANDROID_KEYSTORE=${ANDROID_KEYSTORE:-}
+      - ANDROID_KEYSTORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD:-}
+      - ANDROID_KEY_ALIAS=${ANDROID_KEY_ALIAS:-}
+      - GOOGLE_PLAY_SERVICE_ACCOUNT=${GOOGLE_PLAY_SERVICE_ACCOUNT:-}
+      - ANDROID_PACKAGE_NAME=${ANDROID_PACKAGE_NAME:-}
+      - SNYK_TOKEN=${SNYK_TOKEN:-}
+      - SONAR_HOST_URL=${SONAR_HOST_URL:-}
+      - SONAR_TOKEN=${SONAR_TOKEN:-}
+      - CHECKMARX_URL=${CHECKMARX_URL:-}
+      - CHECKMARX_USERNAME=${CHECKMARX_USERNAME:-}
+      - CHECKMARX_PASSWORD=${CHECKMARX_PASSWORD:-}
+      - COSIGN_KEY=${COSIGN_KEY:-}
+      - ARTIFACT_BUCKET=${ARTIFACT_BUCKET:-}
+      - GCS_ARTIFACT_BUCKET=${GCS_ARTIFACT_BUCKET:-}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+    
+    # Volume mappings for workspace and persistent storage
     volumes:
-      - ./results:/tmp/workspace/.enterprise-ci/results
-      - ${WORKSPACE:-./workspace}:/tmp/workspace
+      # Main workspace for repository operations
+      - ${WORKSPACE:-./workspace}:/home/enterprise/workspace
+      # Results and artifacts
+      - ${RESULTS_DIR:-./results}:/home/enterprise/.enterprise-ci/results
+      - ${ARTIFACTS_DIR:-./artifacts}:/home/enterprise/artifacts
+      # Cache for build optimizations
+      - ${CACHE_DIR:-./cache}:/home/enterprise/cache
+      # Webapp for mobile builds
+      - ${WEBAPP_DIR:-./webapp}:/home/enterprise/webapp
+      # Docker socket for container operations
       - /var/run/docker.sock:/var/run/docker.sock
-    working_dir: /tmp/workspace
+      # Configuration file
+      - ${CONFIG_FILE:-./.enterprise-ci.yml}:/home/enterprise/.enterprise-ci.yml
+    
+    # Working directory inside container
+    working_dir: /home/enterprise
+    
+    # Network configuration
     networks:
       - enterprise-ci-network
+    
+    # Restart policy
     restart: unless-stopped
+    
+    # Health check
     healthcheck:
-      test: ["CMD", "bash", "-c", "test -f /action/lib/orchestrator.sh"]
+      test: ["CMD", "./enterprise-ci", "--version"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    
+    # Resource limits (adjust based on your environment)
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '2.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+
+  # Web UI for viewing results (optional - requires 'ui' profile)
+  results-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: final
+    image: skygenesis/enterprise-ci-results:2.0.0
+    container_name: enterprise-ci-results
+    hostname: enterprise-ci-results
+    
+    ports:
+      - "${RESULTS_UI_PORT:-8080}:8080"
+    
+    environment:
+      - RESULTS_DIR=/home/enterprise/.enterprise-ci/results
+      - ARTIFACTS_DIR=/home/enterprise/artifacts
+    
+    volumes:
+      # Read-only access to results and artifacts
+      - ${RESULTS_DIR:-./results}:/home/enterprise/.enterprise-ci/results:ro
+      - ${ARTIFACTS_DIR:-./artifacts}:/home/enterprise/artifacts:ro
+    
+    networks:
+      - enterprise-ci-network
+    
+    depends_on:
+      enterprise-ci:
+        condition: service_healthy
+    
+    # Only start with 'ui' profile
+    profiles:
+      - ui
+    
+    # Simple HTTP server for serving results
+    command: ["python3", "-m", "http.server", "8080", "--directory", "/home/enterprise/.enterprise-ci/results"]
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 10s
 
-  # Optional: Web interface for results
-  results-ui:
+  # Development service for local development (optional - requires 'dev' profile)
+  dev-tools:
     build:
       context: .
       dockerfile: Dockerfile
-      target: base
-    image: skygenesis/enterprise-ci-results:latest
-    container_name: enterprise-ci-results
-    ports:
-      - "8080:8080"
-    environment:
-      - RESULTS_DIR=/tmp/workspace/.enterprise-ci/results
+      target: builder
+    image: skygenesis/enterprise-ci-dev:2.0.0
+    container_name: enterprise-ci-dev-tools
+    hostname: enterprise-ci-dev
+    
     volumes:
-      - ./results:/tmp/workspace/.enterprise-ci/results:ro
+      - .:/app
+      - ${CACHE_DIR:-./cache}:/tmp/cache
+    
+    working_dir: /app
+    
     networks:
       - enterprise-ci-network
-    depends_on:
-      - enterprise-ci
+    
     profiles:
-      - ui
-    command: ["python3", "-m", "http.server", "8080", "--directory", "/tmp/workspace/.enterprise-ci/results"]
+      - dev
+    
+    # Development tools and utilities
+    command: ["tail", "-f", "/dev/null"]
+    
+    environment:
+      - GO111MODULE=on
+      - CGO_ENABLED=0
 
+  # Security scanner service (optional - requires 'security' profile)
+  security-scanner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: final
+    image: skygenesis/enterprise-ci-security:2.0.0
+    container_name: enterprise-ci-security
+    hostname: enterprise-ci-security
+    
+    volumes:
+      - ${WORKSPACE:-./workspace}:/home/enterprise/workspace
+      - ${RESULTS_DIR:-./results}:/home/enterprise/.enterprise-ci/results
+      - ${ARTIFACTS_DIR:-./artifacts}:/home/enterprise/artifacts
+      - /var/run/docker.sock:/var/run/docker.sock
+    
+    networks:
+      - enterprise-ci-network
+    
+    profiles:
+      - security
+    
+    # Security scanning focused execution
+    command: ["./enterprise-ci", "run", "--workflow", "security-scan", "--mode", "strict"]
+    
+    environment:
+      - ENTERPRISE_CI_SECURITY_ENABLED=true
+      - ENTERPRISE_CI_SECURITY_SCA_ENABLED=true
+      - ENTERPRISE_CI_SECURITY_SAST_ENABLED=true
+      - ENTERPRISE_CI_SECURITY_SECRET_SCAN=true
+
+# Network configuration
 networks:
   enterprise-ci-network:
     driver: bridge
     name: enterprise-ci-network
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+          gateway: 172.20.0.1
 
+# Volume definitions for persistent storage
 volumes:
-  results:
+  # Results and reports
+  enterprise-ci-results:
     driver: local
     name: enterprise-ci-results
-  workspace:
+    labels:
+      - "enterprise.ci.volume.type=results"
+      - "enterprise.ci.version=2.0.0"
+  
+  # Build artifacts
+  enterprise-ci-artifacts:
     driver: local
-    name: enterprise-ci-workspace
+    name: enterprise-ci-artifacts
+    labels:
+      - "enterprise.ci.volume.type=artifacts"
+      - "enterprise.ci.version=2.0.0"
+  
+  # Workspace cache
+  enterprise-ci-cache:
+    driver: local
+    name: enterprise-ci-cache
+    labels:
+      - "enterprise.ci.volume.type=cache"
+      - "enterprise.ci.version=2.0.0"
+  
+  # Web application (for mobile builds)
+  enterprise-ci-webapp:
+    driver: local
+    name: enterprise-ci-webapp
+    labels:
+      - "enterprise.ci.volume.type=webapp"
+      - "enterprise.ci.version=2.0.0"
+
+# Development override file support
+  # Note: include is not supported in Compose v3.8
+  # Use these commands to override:
+  # docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+  # docker-compose -f docker-compose.yml -f docker-compose.prod.yml up
