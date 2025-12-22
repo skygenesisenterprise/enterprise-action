@@ -1,16 +1,16 @@
 <div align="center">
 
-# 🛡️ Enterprise CI Orchestrator
+# 🛡️ Enterprise Github Action
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![GitHub release](https://img.shields.io/github/release/skygenesisenterprise/enterprise-action.svg)](https://github.com/skygenesisenterprise/enterprise-action/releases)
 [![GitHub marketplace](https://img.shields.io/badge/marketplace-enterprise--action-blue?logo=github)](https://github.com/marketplace/actions/enterprise-ci-orchestrator)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)](https://www.typescriptlang.org/)
-[![Shell](https://img.shields.io/badge/Shell-Bash-green?logo=gnu-bash)](https://www.gnu.org/software/bash/)
+[![Go](https://img.shields.io/badge/Go-1.21+-blue?logo=go)](https://golang.org/)
+[![Docker](https://img.shields.io/badge/Docker-ready-blue?logo=docker)](https://www.docker.com/)
 
 **🔥 Enterprise-Grade GitHub CI Orchestrator - Security, Governance & DevOps Standardization**
 
-A comprehensive CI/CD orchestrator that enforces enterprise standards while maintaining flexibility for diverse development workflows. Built with security-first principles and complete compliance reporting.
+A comprehensive CI/CD orchestrator written in Go that enforces enterprise standards while maintaining flexibility for diverse development workflows. Built with security-first principles and complete compliance reporting.
 
 [🚀 Quick Start](#-quick-start) • [📋 Current Status](#-current-status) • [🛠️ Tech Stack](#%EF%B8%8F-tech-stack) • [📁 Architecture](#-architecture) • [🤝 Contributing](#-contributing)
 
@@ -22,7 +22,7 @@ A comprehensive CI/CD orchestrator that enforces enterprise standards while main
 
 ## 🌟 What is Enterprise CI Orchestrator?
 
-**Enterprise CI Orchestrator** is a comprehensive GitHub Action that provides enterprise-grade CI/CD pipeline orchestration with built-in security scanning, governance enforcement, and compliance reporting. Designed for professional teams and enterprises that need standardized, secure, and auditable CI/CD processes.
+**Enterprise CI Orchestrator** is a comprehensive GitHub Action written in Go that provides enterprise-grade CI/CD pipeline orchestration with built-in security scanning, governance enforcement, and compliance reporting. Designed for professional teams and enterprises that need standardized, secure, and auditable CI/CD processes.
 
 ### 🎯 Our Vision
 
@@ -37,17 +37,19 @@ A comprehensive CI/CD orchestrator that enforces enterprise standards while main
 
 ## 📋 Current Status
 
-> **✅ Production Ready**: Complete implementation with security scanning, governance checks, and compliance reporting.
+> **✅ Production Ready**: Complete Go implementation with security scanning, governance checks, and compliance reporting.
 
 ### ✅ **Currently Implemented**
 
-- **Complete Security Module** - Dependency vulnerability scanning with govulncheck, npm audit, safety, pip-audit
+- **Complete Go Application** - Enterprise CI binary with modular architecture
+- **Security Module** - Dependency vulnerability scanning with govulncheck, npm audit, safety, pip-audit
 - **Secret Detection System** - Advanced pattern matching for API keys, tokens, credentials
 - **Governance Enforcement** - Branch naming, commit format, version compliance checks
 - **Language-Aware CI** - Go, JavaScript/TypeScript, Python, Java, C#, Ruby support
 - **Compliance Reporting** - JSON reports, SARIF security reports, human-readable summaries
 - **Enterprise Configuration** - Comprehensive `.enterprise-ci.yml` with environment overrides
 - **GitHub Integration** - SARIF uploads, artifacts export, status checks
+- **Docker Support** - Multi-stage Dockerfile for containerized deployment
 - **Modular Architecture** - Clean separation with orchestrator, security, governance, compliance modules
 
 ### 🔄 **Advanced Features**
@@ -186,136 +188,157 @@ Once running, you can access:
 
 ```
 Enterprise CI Orchestrator v1.0.0
-├── 🔧 Bash Shell Scripts (Core Implementation)
-├── 📦 Composite GitHub Action (Distribution)
-├── 🔒 Security Tools Integration
-│   ├── govulncheck (Go vulnerabilities)
-│   ├── npm audit (Node.js dependencies)
-│   ├── safety (Python packages)
-│   └── pip-audit (Python security)
-├── 🏛️ Governance Engine
-│   ├── Branch Policy Enforcement
-│   ├── Commit Message Validation
-│   ├── Semantic Versioning Checks
-│   └── Repository Standards
-├── 📊 Reporting System
-│   ├── JSON Compliance Reports
-│   ├── SARIF Security Reports
-│   ├── Human-Readable Summaries
-│   └── GitHub Artifacts Export
-└── 🔧 Configuration Management
-    ├── YAML Configuration Parser
-    ├── Environment-Specific Overrides
-    └── Default Policy Templates
+ ├── 🔧 Go 1.21+ (Core Implementation)
+ ├── 📦 GitHub Action (Distribution)
+ ├── 🐳 Docker Support (Containerization)
+ ├── 🔒 Security Tools Integration
+ │   ├── govulncheck (Go vulnerabilities)
+ │   ├── npm audit (Node.js dependencies)
+ │   ├── safety (Python packages)
+ │   └── pip-audit (Python security)
+ ├── 🏛️ Governance Engine
+ │   ├── Branch Policy Enforcement
+ │   ├── Commit Message Validation
+ │   ├── Semantic Versioning Checks
+ │   └── Repository Standards
+ ├── 📊 Reporting System
+ │   ├── JSON Compliance Reports
+ │   ├── SARIF Security Reports
+ │   ├── Human-Readable Summaries
+ │   └── GitHub Artifacts Export
+ └── 🔧 Configuration Management
+     ├── YAML Configuration Parser
+     ├── Environment-Specific Overrides
+     └── Default Policy Templates
 ```
 
 ### 🗄️ **Security Integration**
 
 ```
 Security Scanning Architecture
-├── 📦 Dependency Vulnerability Scanning
-│   ├── Go Modules (govulncheck)
-│   ├── npm Packages (npm audit)
-│   ├── Python Packages (safety, pip-audit)
-│   ├── Java Dependencies (Maven/Gradle)
-│   └── C# Packages (NuGet)
-├── 🔐 Secret Detection
-│   ├── API Keys Pattern Matching
-│   ├── Token Detection
-│   ├── Credential Scanning
-│   └── Custom Pattern Support
-├── 📊 Security Scoring
-│   ├── Critical Issue Tracking
-│   ├── Vulnerability Classification
-│   ├── Risk Assessment
-│   └── Trend Analysis
-└── 🛡️ SARIF Integration
-    ├── GitHub Security Tab
-    ├── Advanced Security
-    ├── Third-party Tools
-    └── Compliance Reporting
+ ├── 📦 Dependency Vulnerability Scanning
+ │   ├── Go Modules (govulncheck)
+ │   ├── npm Packages (npm audit)
+ │   ├── Python Packages (safety, pip-audit)
+ │   ├── Java Dependencies (Maven/Gradle)
+ │   └── C# Packages (NuGet)
+ ├── 🔐 Secret Detection
+ │   ├── API Keys Pattern Matching
+ │   ├── Token Detection
+ │   ├── Credential Scanning
+ │   └── Custom Pattern Support
+ ├── 📊 Security Scoring
+ │   ├── Critical Issue Tracking
+ │   ├── Vulnerability Classification
+ │   ├── Risk Assessment
+ │   └── Trend Analysis
+ └── 🛡️ SARIF Integration
+     ├── GitHub Security Tab
+     ├── Advanced Security
+     ├── Third-party Tools
+     └── Compliance Reporting
 ```
 
 ### 🏛️ **Governance Framework**
 
 ```
 Governance Enforcement System
-├── 🌿 Branch Naming Policies
-│   ├── Pattern Validation
-│   ├── Exempt Branches
-│   ├── Custom Rules
-│   └── Team Conventions
-├── 📝 Commit Message Standards
-│   ├── Conventional Commits
-│   ├── Custom Patterns
-│   ├── Merge Commit Handling
-│   └── Validation Rules
-├── 🏷️ Version Compliance
-│   ├── Semantic Versioning
-│   ├── Pre-release Support
-│   ├── Version File Detection
-│   └── Format Validation
-├── 📁 File Policies
-│   ├── Prohibited Patterns
-│   ├── Size Limits
-│   ├── Required Files
-│   └── Language Standards
-└── 📋 Repository Standards
-    ├── License Requirements
-    ├── Documentation Standards
-    ├── .gitignore Validation
-    └── Security Files
+ ├── 🌿 Branch Naming Policies
+ │   ├── Pattern Validation
+ │   ├── Exempt Branches
+ │   ├── Custom Rules
+ │   └── Team Conventions
+ ├── 📝 Commit Message Standards
+ │   ├── Conventional Commits
+ │   ├── Custom Patterns
+ │   ├── Merge Commit Handling
+ │   └── Validation Rules
+ ├── 🏷️ Version Compliance
+ │   ├── Semantic Versioning
+ │   ├── Pre-release Support
+ │   ├── Version File Detection
+ │   └── Format Validation
+ ├── 📁 File Policies
+ │   ├── Prohibited Patterns
+ │   ├── Size Limits
+ │   ├── Required Files
+ │   └── Language Standards
+ └── 📋 Repository Standards
+     ├── License Requirements
+     ├── Documentation Standards
+     ├── .gitignore Validation
+     └── Security Files
 ```
 
 ---
 
 ## 📁 Architecture
 
-### 🏗️ **Modular Structure**
+### 🏗️ **Go Application Structure**
 
 ```
 enterprise-action/
 ├── action.yml                    # GitHub Action metadata
+├── Dockerfile                    # Multi-stage Docker build
 ├── README.md                     # Comprehensive documentation
 ├── LICENSE                       # MIT license
+├── go.mod                        # Go module definition
+├── go.sum                        # Go dependencies checksum
 ├── .enterprise-ci.yml           # Example configuration
-├── lib/                          # Core implementation modules
-│   ├── orchestrator.sh          # Main pipeline orchestration
-│   ├── security.sh              # Security scanning module
-│   ├── governance.sh            # Governance enforcement module
-│   └── compliance.sh            # Reporting and compliance
+├── cmd/                          # Command-line interface
+│   └── enterprise-ci/
+│       └── main.go              # Main application entry point
+├── app/                          # Core application modules
+│   ├── config/                   # Configuration management
+│   │   └── config.go
+│   ├── core/                     # Core orchestration logic
+│   │   └── engine.go
+│   ├── docker/                   # Docker integration
+│   │   └── builder.go
+│   ├── logging/                  # Logging system
+│   │   └── github.go
+│   └── modules/                  # Feature modules
+│       ├── governance/
+│       │   └── module.go
+│       ├── security/
+│       │   └── module.go
+│       └── registry.go
+├── pkg/                          # Public packages
+│   ├── interfaces/               # Interface definitions
+│   │   └── module.go
+│   └── types/                    # Type definitions
+│       └── common.go
 ├── docs/                         # Documentation and guides
 │   ├── security.md              # Security configuration guide
 │   ├── governance.md            # Governance configuration guide
 │   └── examples/                # Language-specific examples
 │       ├── go-project.md        # Go project example
-│       ├── javascript-project.md # JS/TS example
-│       └── python-project.md    # Python project example
+│       └── governance.md        # Governance example
 ├── .github/                      # GitHub-specific files
 │   ├── ISSUE_TEMPLATE/          # Issue templates
-│   ├── PULL_REQUEST_TEMPLATE.md # PR template
-│   └── workflows/               # Development workflows
-└── tests/                        # Test suites (future)
+│   ├── workflows/               # Development workflows
+│   └── PULL_REQUEST_TEMPLATE.md # PR template
+└── build-and-push.sh            # Docker build script
 ```
 
 ### 🔄 **Pipeline Flow Architecture**
 
 ```
 ┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   GitHub Action │    │   Orchestrator   │    │   Security Scan  │
+│   GitHub Action │    │   Go Application │    │   Security Scan  │
 │   (Entry Point) │◄──►│   (Main Logic)   │◄──►│   (Vulnerabilities)│
-│  action.yml      │    │ orchestrator.sh │    │   security.sh    │
+│  action.yml      │    │   cmd/main.go    │    │  security/module │
 └─────────────────┘    └──────────────────┘    └─────────────────┘
-         │                       │                       │
-         ▼                       ▼                       ▼
-   Configuration           Language Detection        Secret Detection
-   Validation              CI Execution              Score Calculation
-         │                       │                       │
-         ▼                       ▼                       ▼
+          │                       │                       │
+          ▼                       ▼                       ▼
+    Configuration           Language Detection        Secret Detection
+    Validation              CI Execution              Score Calculation
+          │                       │                       │
+          ▼                       ▼                       ▼
 ┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
 │ Governance Check│    │   Compliance     │    │   Reports Export │
 │ (Policy Enforcement)│◄──►│   (Score Calc)   │◄──►│   (Artifacts)    │
-│ governance.sh    │    │ compliance.sh    │    │ GitHub Artifacts │
+│ governance/module │    │ compliance/module│    │ GitHub Artifacts │
 └─────────────────┘    └──────────────────┘    └─────────────────┘
 ```
 
@@ -354,13 +377,14 @@ Compliance Processing
 
 ### 🎯 **Phase 1: Foundation (✅ Complete - v1.0.0)**
 
-- ✅ **Core Orchestrator** - Complete pipeline orchestration logic
+- ✅ **Go Application Core** - Complete pipeline orchestration in Go
 - ✅ **Security Module** - Dependency scanning and secret detection
 - ✅ **Governance Module** - Policy enforcement and compliance checks
 - ✅ **Compliance Module** - Reporting and artifact export
 - ✅ **Language Support** - Go, JavaScript/TypeScript, Python, Java, C#, Ruby
 - ✅ **Configuration System** - Comprehensive YAML configuration
 - ✅ **GitHub Integration** - SARIF uploads and status checks
+- ✅ **Docker Support** - Multi-stage Dockerfile for containerization
 - ✅ **Documentation** - Complete guides and examples
 
 ### 🚀 **Phase 2: Enhanced Features (v1.1.0 - Q2 2025)**
@@ -560,7 +584,7 @@ permissions:
 
 - **No External Network Calls** - Except for package manager operations
 - **No Hardcoded Credentials** - All secrets handled via GitHub context
-- **Minimal Dependencies** - Reduced attack surface with shell scripts
+- **Minimal Dependencies** - Reduced attack surface with Go implementation
 - **Auditable Code** - Transparent operations with comprehensive logging
 - **Secure File Handling** - Proper temporary file cleanup
 - **Input Validation** - All inputs validated and sanitized
@@ -656,6 +680,7 @@ We're looking for contributors to help enhance this enterprise CI/CD orchestrato
 
 ### 🏗️ **Areas Needing Help**
 
+- **Go Developers** - Core application development and optimization
 - **Security Experts** - Additional vulnerability scanners, threat detection
 - **DevOps Engineers** - Cloud provider integrations, Kubernetes support
 - **Governance Specialists** - Policy templates, compliance frameworks
@@ -707,13 +732,14 @@ When reporting bugs, please include:
 
 | Component | Status | Notes |
 |-----------|--------|-------|
-| **Core Orchestrator** | ✅ Working | Complete pipeline logic |
+| **Go Application Core** | ✅ Working | Complete pipeline logic in Go |
 | **Security Module** | ✅ Working | Vulnerability scanning + secret detection |
 | **Governance Module** | ✅ Working | Policy enforcement + compliance |
 | **Compliance Module** | ✅ Working | JSON/SARIF reports + artifacts |
 | **Language Support** | ✅ Working | Go, JS/TS, Python, Java, C#, Ruby |
 | **Configuration System** | ✅ Working | YAML config + environment overrides |
 | **GitHub Integration** | ✅ Working | SARIF uploads + status checks |
+| **Docker Support** | ✅ Working | Multi-stage Dockerfile |
 | **Documentation** | ✅ Working | Complete guides + examples |
 | **Testing Suite** | 📋 Planned | Unit and integration tests |
 | **Advanced Security** | 📋 Planned | OWASP integration + custom policies |
@@ -757,6 +783,7 @@ copies or substantial portions of the Software.
 
 - **Sky Genesis Enterprise** - Project leadership and development
 - **GitHub Actions Team** - Excellent CI/CD platform
+- **Go Community** - Excellent language and ecosystem
 - **Security Community** - Vulnerability scanning tools and best practices
 - **Open Source Contributors** - Tools, libraries, and inspiration
 - **Enterprise Users** - Feedback and requirements gathering
@@ -778,7 +805,7 @@ copies or substantial portions of the Software.
 
 **🛡️ Production Ready - Enterprise CI/CD Orchestrator v1.0.0!**
 
-**Made with ❤️ by the [Sky Genesis Enterprise](https://skygenesisenterprise.com) team**
+**Built with Go and ❤️ by the [Sky Genesis Enterprise](https://skygenesisenterprise.com) team**
 
 *Building enterprise-grade CI/CD orchestration with security, governance, and compliance*
 
