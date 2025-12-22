@@ -127,3 +127,36 @@ type Violation struct {
 	Line        int    `json:"line,omitempty"`
 	Rule        string `json:"rule"`
 }
+
+// PagesDeployer defines the interface for GitHub Pages deployment
+type PagesDeployer interface {
+	Deploy(ctx context.Context, ghContext *types.GitHubContext, config any) (*PagesResult, error)
+}
+
+// ReleaseDeployer defines the interface for GitHub Release deployment
+type ReleaseDeployer interface {
+	Deploy(ctx context.Context, ghContext *types.GitHubContext, config any) (*ReleaseResult, error)
+}
+
+// EnvironmentManager defines the interface for GitHub Environment management
+type EnvironmentManager interface {
+	Manage(ctx context.Context, ghContext *types.GitHubContext, config any) (*EnvironmentResult, error)
+}
+
+// PagesResult represents GitHub Pages deployment result
+type PagesResult struct {
+	Deployed bool   `json:"deployed"`
+	URL      string `json:"url"`
+}
+
+// ReleaseResult represents GitHub Release deployment result
+type ReleaseResult struct {
+	Created bool   `json:"created"`
+	URL     string `json:"url"`
+}
+
+// EnvironmentResult represents GitHub Environment deployment result
+type EnvironmentResult struct {
+	Deployed bool   `json:"deployed"`
+	Name     string `json:"name"`
+}

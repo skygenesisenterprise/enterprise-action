@@ -17,6 +17,7 @@ const (
 	SecurityModule   ModuleType = "security"
 	GovernanceModule ModuleType = "governance"
 	ComplianceModule ModuleType = "compliance"
+	DeploymentModule ModuleType = "deployment"
 )
 
 // Status defines execution status

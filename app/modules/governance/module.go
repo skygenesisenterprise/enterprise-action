@@ -276,7 +276,7 @@ func (m *Module) validateFiles(workspace string) []interfaces.Violation {
 		prohibitedPatterns = []string{".*\\.tmp$", ".*\\.log$", ".*~$", "^Thumbs\\.db$", "^\\.DS_Store$"}
 	}
 
-	err := filepath.Walk(workspace, func(path string, info os.FileInfo, err error) error {
+	filepath.Walk(workspace, func(path string, info os.FileInfo, err error) error {
 		if err != nil || info.IsDir() {
 			return nil
 		}

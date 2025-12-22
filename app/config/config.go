@@ -347,7 +347,7 @@ func (c *Config) applyEnvironmentOverrides(envConfig EnvironmentConfig) {
 }
 
 // Helper functions
-func readFile(path string) ([]byte, error) {
+func readFile(_ string) ([]byte, error) {
 	// Implementation would read file from filesystem
 	return nil, nil
 }
