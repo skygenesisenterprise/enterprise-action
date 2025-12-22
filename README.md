@@ -1,10 +1,10 @@
 <div align="center">
 
-# 🛡️ Enterprise Github Action
+# 🛡️ Sky Genesis Enterprise CI
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![GitHub release](https://img.shields.io/github/release/skygenesisenterprise/enterprise-action.svg)](https://github.com/skygenesisenterprise/enterprise-action/releases)
-[![GitHub marketplace](https://img.shields.io/badge/marketplace-enterprise--action-blue?logo=github)](https://github.com/marketplace/actions/enterprise-ci-orchestrator)
+[![GitHub marketplace](https://img.shields.io/badge/marketplace-sky-genesis-enterprise-ci-blue?logo=github)](https://github.com/marketplace/actions/sky-genesis-enterprise-ci)
 [![Go](https://img.shields.io/badge/Go-1.21+-blue?logo=go)](https://golang.org/)
 [![Docker](https://img.shields.io/badge/Docker-ready-blue?logo=docker)](https://www.docker.com/)
 
@@ -20,9 +20,9 @@ A comprehensive CI/CD orchestrator written in Go that enforces enterprise standa
 
 ---
 
-## 🌟 What is Enterprise CI Orchestrator?
+## 🌟 What is Sky Genesis Enterprise CI?
 
-**Enterprise CI Orchestrator** is a comprehensive GitHub Action written in Go that provides enterprise-grade CI/CD pipeline orchestration with built-in security scanning, governance enforcement, and compliance reporting. Designed for professional teams and enterprises that need standardized, secure, and auditable CI/CD processes.
+**Sky Genesis Enterprise CI** is a comprehensive GitHub Action written in Go that provides enterprise-grade CI/CD pipeline orchestration with built-in security scanning, governance enforcement, and compliance reporting. Designed for professional teams and enterprises that need standardized, secure, and auditable CI/CD processes.
 
 ### 🎯 Our Vision
 
@@ -50,6 +50,7 @@ A comprehensive CI/CD orchestrator written in Go that enforces enterprise standa
 - **Enterprise Configuration** - Comprehensive `.enterprise-ci.yml` with environment overrides
 - **GitHub Integration** - SARIF uploads, artifacts export, status checks
 - **Docker Support** - Multi-stage Dockerfile for containerized deployment
+- **Docker Package Management** - Automated Docker image building and publishing
 - **Modular Architecture** - Clean separation with orchestrator, security, governance, compliance modules
 
 ### 🔄 **Advanced Features**
@@ -60,6 +61,7 @@ A comprehensive CI/CD orchestrator written in Go that enforces enterprise standa
 - **Governance Scoring** - Policy compliance metrics with detailed violation reporting
 - **Performance Optimization** - Parallel execution, caching, timeout management
 - **Debug Capabilities** - Comprehensive logging and troubleshooting features
+- **Docker Multi-Platform Support** - Build for linux/amd64 and linux/arm64
 
 ### 📋 **Integration Ready**
 
@@ -68,6 +70,7 @@ A comprehensive CI/CD orchestrator written in Go that enforces enterprise standa
 - **CI/CD Pipelines** - Seamless integration with existing workflows
 - **Enterprise Monitoring** - Audit trails and compliance documentation
 - **Multi-Environment Support** - Development, staging, production configurations
+- **Container Registry Integration** - Automated Docker image publishing
 
 ---
 
@@ -84,7 +87,7 @@ A comprehensive CI/CD orchestrator written in Go that enforces enterprise standa
 1. **Add to your workflow**
 
 ```yaml
-name: Enterprise CI
+name: Sky Genesis Enterprise CI
 on: [push, pull_request]
 
 jobs:
@@ -97,7 +100,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       
-      - name: Run Enterprise CI
+      - name: Run Sky Genesis Enterprise CI
         uses: skygenesisenterprise/enterprise-action@v1
         with:
           mode: strict
@@ -138,7 +141,7 @@ compliance:
 
 3. **Run your first pipeline**
 
-Commit and push to see Enterprise CI Orchestrator in action!
+Commit and push to see Sky Genesis Enterprise CI in action!
 
 ### 🌐 Access Points
 
@@ -148,6 +151,7 @@ Once running, you can access:
 - **Security Reports**: GitHub Security tab (SARIF integration)
 - **Compliance Artifacts**: GitHub Actions artifacts download
 - **Status Checks**: Pull request and commit status checks
+- **Docker Images**: Container registry (if Docker publishing enabled)
 
 ### 🎯 **Essential Configuration Options**
 
@@ -187,10 +191,11 @@ Once running, you can access:
 ### 🎨 **Core Technologies**
 
 ```
-Enterprise CI Orchestrator v1.0.0
+Sky Genesis Enterprise CI v1.0.0
  ├── 🔧 Go 1.21+ (Core Implementation)
  ├── 📦 GitHub Action (Distribution)
  ├── 🐳 Docker Support (Containerization)
+ ├── 📦 Docker Package Management (Multi-platform builds)
  ├── 🔒 Security Tools Integration
  │   ├── govulncheck (Go vulnerabilities)
  │   ├── npm audit (Node.js dependencies)
@@ -207,9 +212,9 @@ Enterprise CI Orchestrator v1.0.0
  │   ├── Human-Readable Summaries
  │   └── GitHub Artifacts Export
  └── 🔧 Configuration Management
-     ├── YAML Configuration Parser
-     ├── Environment-Specific Overrides
-     └── Default Policy Templates
+      ├── YAML Configuration Parser
+      ├── Environment-Specific Overrides
+      └── Default Policy Templates
 ```
 
 ### 🗄️ **Security Integration**
@@ -233,10 +238,10 @@ Security Scanning Architecture
  │   ├── Risk Assessment
  │   └── Trend Analysis
  └── 🛡️ SARIF Integration
-     ├── GitHub Security Tab
-     ├── Advanced Security
-     ├── Third-party Tools
-     └── Compliance Reporting
+      ├── GitHub Security Tab
+      ├── Advanced Security
+      ├── Third-party Tools
+      └── Compliance Reporting
 ```
 
 ### 🏛️ **Governance Framework**
@@ -264,10 +269,36 @@ Governance Enforcement System
  │   ├── Required Files
  │   └── Language Standards
  └── 📋 Repository Standards
-     ├── License Requirements
-     ├── Documentation Standards
-     ├── .gitignore Validation
-     └── Security Files
+      ├── License Requirements
+      ├── Documentation Standards
+      ├── .gitignore Validation
+      └── Security Files
+```
+
+### 🐳 **Docker Package Management**
+
+```
+Docker Build & Publish System
+ ├── 🏗️ Multi-Platform Builds
+ │   ├── linux/amd64 (Intel/AMD)
+ │   ├── linux/arm64 (ARM64)
+ │   └── Platform-specific optimizations
+ ├── 📦 Container Registry Integration
+ │   ├── GitHub Container Registry (ghcr.io)
+ │   ├── Docker Hub
+ │   └── Custom registries
+ ├── 🔒 Security Scanning
+ │   ├── Trivy vulnerability scanning
+ │   ├── SARIF report generation
+ │   └── GitHub Security integration
+ ├── 🧹 Resource Management
+ │   ├── Image cleanup
+ │   ├── Build cache management
+ │   └── Storage optimization
+ └ 📋 Automated Workflows
+      ├── Release triggers
+      ├── Version tagging
+      └── Rollback capabilities
 ```
 
 ---
@@ -294,7 +325,7 @@ enterprise-action/
 │   ├── core/                     # Core orchestration logic
 │   │   └── engine.go
 │   ├── docker/                   # Docker integration
-│   │   └── builder.go
+│   │   └── builder.go           # Docker package management
 │   ├── logging/                  # Logging system
 │   │   └── github.go
 │   └── modules/                  # Feature modules
@@ -317,6 +348,7 @@ enterprise-action/
 ├── .github/                      # GitHub-specific files
 │   ├── ISSUE_TEMPLATE/          # Issue templates
 │   ├── workflows/               # Development workflows
+│   │   └── release.yml          # Release workflow with Docker builds
 │   └── PULL_REQUEST_TEMPLATE.md # PR template
 └── build-and-push.sh            # Docker build script
 ```
@@ -339,6 +371,13 @@ enterprise-action/
 │ Governance Check│    │   Compliance     │    │   Reports Export │
 │ (Policy Enforcement)│◄──►│   (Score Calc)   │◄──►│   (Artifacts)    │
 │ governance/module │    │ compliance/module│    │ GitHub Artifacts │
+└─────────────────┘    └──────────────────┘    └─────────────────┘
+          │                       │                       │
+          ▼                       ▼                       ▼
+┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
+│   Docker Build   │    │   Docker Publish  │    │   Security Scan  │
+│ (Multi-platform) │◄──►│   (Registry Push)│◄──►│   (Trivy Scan)   │
+│ docker/builder   │    │ docker/builder   │    │ docker/builder   │
 └─────────────────┘    └──────────────────┘    └─────────────────┘
 ```
 
@@ -364,10 +403,18 @@ Governance Processing
 ├── 📁 File Validation (policies and requirements)
 └── 📋 Repository Validation (standards compliance)
 
+Docker Processing
+├── 🐳 Multi-Platform Build (amd64/arm64)
+├── 📦 Registry Publishing (ghcr.io, Docker Hub)
+├── 🔒 Image Security Scanning (Trivy)
+├── 🧹 Resource Cleanup (cache, old images)
+└── 📋 Automated Release (versioning, tagging)
+
 Compliance Processing
 ├── 📊 Score Calculation (security + governance)
 ├── 📄 Report Generation (JSON + SARIF + summary)
 ├── 📤 Artifact Export (GitHub artifacts)
+├── 🐳 Docker Image Export (container registry)
 └── 🔍 Status Reporting (GitHub checks)
 ```
 
@@ -385,6 +432,7 @@ Compliance Processing
 - ✅ **Configuration System** - Comprehensive YAML configuration
 - ✅ **GitHub Integration** - SARIF uploads and status checks
 - ✅ **Docker Support** - Multi-stage Dockerfile for containerization
+- ✅ **Docker Package Management** - Automated multi-platform builds
 - ✅ **Documentation** - Complete guides and examples
 
 ### 🚀 **Phase 2: Enhanced Features (v1.1.0 - Q2 2025)**
@@ -395,6 +443,7 @@ Compliance Processing
 - 🔄 **Extended Language Support** - Rust, PHP, Swift, Kotlin
 - 🔄 **Integration Templates** - Pre-built workflow templates
 - 🔄 **Monitoring Dashboard** - Real-time compliance metrics
+- 🔄 **Enhanced Docker Features** - Custom base images, build caching
 
 ### ⚙️ **Phase 3: Enterprise Features (v1.2.0 - Q3 2025)**
 
@@ -404,6 +453,7 @@ Compliance Processing
 - 📋 **API Access** - RESTful API for integration
 - 📋 **Webhook Support** - Real-time notifications
 - 📋 **Role-Based Access** - Team-specific policies
+- 📋 **Container Registry Integration** - Multiple registry support
 
 ### 🌟 **Phase 4: Cloud Integration (v2.0.0 - Q4 2025)**
 
@@ -563,13 +613,51 @@ environments:
         min_governance_score: 95
 ```
 
+### 🎯 **Docker Package Management**
+
+```yaml
+# .github/workflows/release.yml
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+      
+      - name: Build Go binary
+        run: |
+          go build -o enterprise-ci ./cmd/enterprise-ci
+      
+      - name: Build and publish Docker images
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          # Use the Docker builder from app/docker/builder.go
+          go run ./cmd/enterprise-ci docker build --publish
+```
+
 ---
 
 ## 🔐 Security & Permissions
 
 ### 🛡️ **Security-First Design**
 
-Enterprise CI Orchestrator follows the principle of least privilege:
+Sky Genesis Enterprise CI follows the principle of least privilege:
 
 ```yaml
 # Recommended permissions
@@ -578,6 +666,7 @@ permissions:
   actions: read          # Read workflow information
   security-events: write # Upload SARIF reports
   pull-requests: write   # Set status checks
+  packages: write        # Publish Docker packages (if needed)
 ```
 
 ### 🔒 **Security Features**
@@ -588,6 +677,7 @@ permissions:
 - **Auditable Code** - Transparent operations with comprehensive logging
 - **Secure File Handling** - Proper temporary file cleanup
 - **Input Validation** - All inputs validated and sanitized
+- **Docker Security** - Multi-stage builds, minimal base images, vulnerability scanning
 
 ### 🛡️ **Enterprise Security Standards**
 
@@ -602,7 +692,7 @@ permissions:
 
 ### 📋 **Compliance Reports**
 
-Enterprise CI Orchestrator generates comprehensive reports:
+Sky Genesis Enterprise CI generates comprehensive reports:
 
 #### JSON Compliance Report
 ```json
@@ -626,6 +716,11 @@ Enterprise CI Orchestrator generates comprehensive reports:
       "branch_violations": 0,
       "commit_violations": 1,
       "version_violations": 0
+    },
+    "docker": {
+      "images_built": 2,
+      "images_published": 2,
+      "security_scan_passed": true
     }
   }
 }
@@ -639,7 +734,7 @@ Enterprise CI Orchestrator generates comprehensive reports:
   "runs": [{
     "tool": {
       "driver": {
-        "name": "Enterprise CI Security Scanner",
+        "name": "Sky Genesis Enterprise CI Security Scanner",
         "version": "1.0.0"
       }
     },
@@ -656,6 +751,7 @@ Enterprise CI Orchestrator generates comprehensive reports:
 - **Status Checks** - Real-time status updates on commits and PRs
 - **Artifact Export** - Downloadable reports for audit trails
 - **Pull Request Comments** - Automated comments with findings summary
+- **Docker Registry Integration** - Automated image publishing to ghcr.io
 
 ### 📈 **Enterprise Monitoring**
 
@@ -663,6 +759,7 @@ Enterprise CI Orchestrator generates comprehensive reports:
 - **Compliance Dashboards** - Visual metrics and KPIs
 - **Audit Trails** - Complete history of all scans and checks
 - **Alert Integration** - Custom notifications for critical issues
+- **Docker Metrics** - Image size, security scan results, build performance
 
 ---
 
@@ -683,6 +780,7 @@ We're looking for contributors to help enhance this enterprise CI/CD orchestrato
 - **Go Developers** - Core application development and optimization
 - **Security Experts** - Additional vulnerability scanners, threat detection
 - **DevOps Engineers** - Cloud provider integrations, Kubernetes support
+- **Docker Experts** - Container optimization, multi-platform builds
 - **Governance Specialists** - Policy templates, compliance frameworks
 - **Language Experts** - Extended language support and tool integration
 - **Documentation Writers** - Guides, tutorials, best practices
@@ -723,6 +821,7 @@ When reporting bugs, please include:
 
 - **[Security Configuration Guide](/docs/security.md)** - Detailed security setup
 - **[Governance Configuration Guide](/docs/governance.md)** - Policy enforcement guide
+- **[Docker Configuration Guide](/docs/docker.md)** - Container and registry setup
 - **[Language Examples](/docs/examples/)** - Project-specific configurations
 - **[Troubleshooting Guide](/docs/troubleshooting.md)** - Common issues and solutions
 
@@ -740,6 +839,7 @@ When reporting bugs, please include:
 | **Configuration System** | ✅ Working | YAML config + environment overrides |
 | **GitHub Integration** | ✅ Working | SARIF uploads + status checks |
 | **Docker Support** | ✅ Working | Multi-stage Dockerfile |
+| **Docker Package Management** | ✅ Working | Multi-platform builds + publishing |
 | **Documentation** | ✅ Working | Complete guides + examples |
 | **Testing Suite** | 📋 Planned | Unit and integration tests |
 | **Advanced Security** | 📋 Planned | OWASP integration + custom policies |
@@ -784,6 +884,7 @@ copies or substantial portions of the Software.
 - **Sky Genesis Enterprise** - Project leadership and development
 - **GitHub Actions Team** - Excellent CI/CD platform
 - **Go Community** - Excellent language and ecosystem
+- **Docker Community** - Container platform and tools
 - **Security Community** - Vulnerability scanning tools and best practices
 - **Open Source Contributors** - Tools, libraries, and inspiration
 - **Enterprise Users** - Feedback and requirements gathering
@@ -803,10 +904,10 @@ copies or substantial portions of the Software.
 
 <div align="center">
 
-**🛡️ Production Ready - Enterprise CI/CD Orchestrator v1.0.0!**
+**🛡️ Production Ready - Sky Genesis Enterprise CI v1.0.0!**
 
-**Built with Go and ❤️ by the [Sky Genesis Enterprise](https://skygenesisenterprise.com) team**
+**Built with Go, Docker, and ❤️ by the [Sky Genesis Enterprise](https://skygenesisenterprise.com) team**
 
-*Building enterprise-grade CI/CD orchestration with security, governance, and compliance*
+*Building enterprise-grade CI/CD orchestration with security, governance, compliance, and container management*
 
 </div>
